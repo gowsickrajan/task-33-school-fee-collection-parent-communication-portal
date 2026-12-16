@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Generated runtime database & backups (keep schema.sql & seed.py in git)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/backups/
+
+# Temporary / OS files
+.DS_Store
+Thumbs.db
+*.log
+temp/
+tmp/

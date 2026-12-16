@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart School Fee Collection &amp; Parent Communication Portal</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- VIEW 1: LOGIN & PORTAL ENTRY -->
+  <section id="login-view" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-hero">
+        <div>
+          <span class="badge badge-info">CBSE SCHOOL DIGITAL TRANSFORMATION</span>
+          <h1>Smart School Fee Collection &amp; Parent Communication Portal</h1>
+          <p>
+            Unified fee tracking, sandbox UPI links &amp; QR payments, instant PDF receipts,
+            and same-day hybrid notices (App/Web + Basic-Phone SMS) for 1,800 students.
+          </p>
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <strong>1,800</strong>
+              <span>Active CBSE Students</span>
+            </div>
+            <div class="hero-stat">
+              <strong>Same-Day</strong>
+              <span>Parent Notice SLA</span>
+            </div>
+            <div class="hero-stat">
+              <strong>UPI + QR</strong>
+              <span>Zero-Queue Sandbox Flow</span>
+            </div>
+            <div class="hero-stat">
+              <strong>DPDP Act</strong>
+              <span>Consent-First Design</span>
+            </div>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:#94a3b8; margin-top:20px;">
+          Demo Sandbox Notice: Uses synthetically generated sample student &amp; parent data.
+          Not connected to live banking/SMS networks or certified for legal compliance.
+        </p>
+      </div>
+
+      <div class="auth-form-pane">
+        <h2>Staff &amp; Admin Sign In</h2>
+        <p style="color:var(--slate-500); margin:0 0 16px;">Sign in to manage fees, students, unpaid reports, and parent notices.</p>
+
+        <form id="login-form">
+          <div style="margin-bottom:12px;">
+            <label for="login-username">Username</label>
+            <input id="login-username" type="text" required autocomplete="username" placeholder="e.g. admin" />
+          </div>
+          <div style="margin-bottom:14px;">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter password" />
+          </div>
+          <div id="login-error" class="alert-banner alert-error hidden"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%; padding:10px;">Sign In to School Portal</button>
+        </form>
+
+        <div class="demo-creds-box">
+          <strong>Role-Based Demo Accounts (Click to Autofill):</strong>
+          <div class="demo-cred-btns">
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoCreds('admin','AdminDemo@2026')">Principal (Full)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoCreds('accounts','AccountsDemo@2026')">Accounts Officer</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoCreds('coordinator','TeacherDemo@2026')">Coordinator</button>
+          </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--slate-200); margin:18px 0;" />
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-blue" style="flex:1;" onclick="openParentPortal()">Parent Fee &amp; Notice Portal</button>
+          <a href="/lite" class="btn btn-outline" style="flex:1;">Basic-Phone Lite View</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: PARENT SELF-SERVICE PORTAL -->
+  <section id="parent-view" class="hidden">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span style="font-weight:800; color:var(--navy-900);">Vidya Bharati CBSE — Parent Portal</span>
+        <span class="badge badge-warning">SANDBOX DEMO</span>
+      </div>
+      <div class="topbar-actions">
+        <a href="/lite" class="btn btn-outline btn-sm">Low-Bandwidth Lite Mode</a>
+        <button type="button" class="btn btn-primary btn-sm" onclick="backToLogin()">Staff / Admin Login</button>
+      </div>
+    </div>
+
+    <div class="parent-shell">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header">
+          <h2 class="card-title">Parent Quick Lookup (Fees, UPI Payment, Receipts &amp; School Notices)</h2>
+        </div>
+        <form id="parent-lookup-form" class="form-grid" style="align-items:end;">
+          <div>
+            <label for="p-student-code">Student ID</label>
+            <input id="p-student-code" type="text" value="CBSE-2026-0080" required placeholder="e.g. CBSE-2026-0080" />
+          </div>
+          <div>
+            <label for="p-phone-last4">Last 4 Digits of Registered Mobile</label>
+            <input id="p-phone-last4" type="text" maxlength="4" value="0080" required placeholder="e.g. 0080" />
+          </div>
+          <div>
+            <button type="submit" class="btn btn-blue" style="width:100%;">View Student Account</button>
+          </div>
+        </form>
+        <p style="font-size:12px; color:var(--slate-500); margin:8px 0 0;">
+          Demo tip: Try Student ID <code>CBSE-2026-0080</code> with mobile last 4 digits <code>0080</code> (Overdue Term 2 sample), or <code>CBSE-2026-0001</code> / <code>0001</code> (Paid sample).
+        </p>
+      </div>
+
+      <div id="parent-account-content" class="hidden"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: ADMIN PORTAL SHELL -->
+  <section id="admin-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="title">Vidya Bharati CBSE</div>
+        <div class="sub">Smart Fee &amp; Parent Portal</div>
+      </div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+        <button class="nav-item" data-tab="students" onclick="switchTab('students')">Student Management</button>
+        <button class="nav-item" data-tab="fees" onclick="switchTab('fees')">Fee &amp; UPI Management</button>
+        <button class="nav-item" data-tab="unpaid" onclick="switchTab('unpaid')">Unpaid Fee Report</button>
+        <button class="nav-item" data-tab="notifications" onclick="switchTab('notifications')">Parent Communication</button>
+        <button class="nav-item" data-tab="analytics" onclick="switchTab('analytics')">Reports &amp; Analytics</button>
+        <button class="nav-item" data-tab="privacy" onclick="switchTab('privacy')">DPDP Privacy &amp; Audit</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="sidebar-user-name" style="font-weight:700; color:#fff;">Admin</div>
+        <div id="sidebar-user-role" style="color:#93c5fd; font-size:11px; margin-bottom:10px;">super_admin</div>
+        <button type="button" class="btn btn-outline btn-sm" style="width:100%; margin-bottom:6px;" onclick="openParentPortal()">Preview Parent Portal</button>
+        <button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="logout()">Logout</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-outline btn-sm mobile-menu-btn" onclick="toggleSidebar()">Menu</button>
+          <h1 id="page-title" class="topbar-title">School Fee &amp; Communication Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge badge-warning">SANDBOX UPI &amp; MOCK SMS</span>
+          <a href="/lite" class="btn btn-outline btn-sm">Lite View</a>
+          <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+        </div>
+      </header>
+
+      <main id="tab-content" class="content-body">
+        <!-- Dynamic tab content rendered here -->
+      </main>
+    </div>
+  </section>
+
+  <!-- REUSABLE MODAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div id="modal-box" class="modal-box"></div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

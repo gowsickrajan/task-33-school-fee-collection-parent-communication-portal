@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basic-Phone &amp; Low-Bandwidth Parent View - Vidya Bharati CBSE</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 560px; margin: 12px auto; padding: 10px; background: #fff; color: #111; font-size: 15px; line-height: 1.45; }
+    h1 { font-size: 18px; margin: 0 0 6px; border-bottom: 2px solid #0f2942; padding-bottom: 6px; }
+    .box { border: 1px solid #999; padding: 10px; margin: 10px 0; border-radius: 4px; }
+    label { display: block; font-weight: bold; margin-top: 6px; font-size: 13px; }
+    input, button { width: 100%; box-sizing: border-box; padding: 9px; margin-top: 4px; font-size: 15px; }
+    button { background: #0f2942; color: #fff; border: none; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .btn-green { background: #059669; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    .note { background: #fffbeb; border: 1px solid #d97706; padding: 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Vidya Bharati CBSE — Lite Parent Portal</h1>
+  <div class="note">
+    Low-Bandwidth Text-First Mode (&lt;12 KB, zero images/scripts overhead) for basic mobile browsers &amp; slow 2G/3G networks.
+    <a href="/">Switch to Full Portal</a>
+  </div>
+
+  <div class="box">
+    <form id="lite-form">
+      <label for="l-code">Student ID</label>
+      <input id="l-code" value="CBSE-2026-0080" required />
+      <label for="l-last4">Registered Mobile (Last 4 Digits)</label>
+      <input id="l-last4" maxlength="4" value="0080" required />
+      <button type="submit">Check Fee Dues &amp; Notices</button>
+    </form>
+  </div>
+
+  <div id="lite-out"></div>
+
+  <script>
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+    document.getElementById('lite-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const out = document.getElementById('lite-out');
+      out.innerHTML = '<p>Loading...</p>';
+      const res = await fetch('/api/parent/lookup', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          student_code: document.getElementById('l-code').value.trim(),
+          phone_last4: document.getElementById('l-last4').value.trim()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        out.innerHTML = '<div class="box"><b>Error:</b> ' + esc(data.detail || 'Lookup failed') + '</div>';
+        return;
+      }
+      const s = data.student;
+      let html = `<div class="box">
+        <b>${esc(s.full_name)}</b> (${esc(s.student_code)})<br/>
+        Class: ${esc(s.class_name)}-${esc(s.section)} | Guardian: ${esc(s.guardian_name)} (${esc(s.masked_phone)})<br/>
+        Preferred Alert Channel: <b>${esc(s.preferred_channel)}</b>
+      </div>`;
+
+      html += '<div class="box"><b>Fee Summary</b><table><tr><th>Term</th><th>Pending</th><th>Due</th><th>Status</th></tr>';
+      for (const d of data.fee_dues) {
+        html += `<tr><td>${esc(d.term_name)}</td><td>INR ${Number(d.pending_amount).toFixed(0)}</td><td>${esc(d.due_date)}</td><td>${esc(d.status)}</td></tr>`;
+      }
+      html += '</table>';
+      const unpaid = data.fee_dues.find(x => x.pending_amount > 0);
+      if (unpaid) {
+        html += `<button class="btn-green" onclick="litePay(${unpaid.fee_assignment_id}, ${unpaid.pending_amount})">Generate Demo UPI Link (INR ${Number(unpaid.pending_amount).toFixed(0)})</button>`;
+      }
+      html += '</div>';
+
+      html += '<div class="box"><b>SMS-Friendly Notices</b>';
+      for (const n of data.notices.slice(0, 5)) {
+        html += `<p style="border-bottom:1px solid #eee; padding-bottom:6px;"><b>[${esc(n.category)}]</b> ${esc(n.sms_body)}<br/><small>${esc(n.sent_at)} (${esc(n.channel_used)})</small></p>`;
+      }
+      html += '</div>';
+      out.innerHTML = html;
+    });
+
+    async function litePay(faId, amt) {
+      const initRes = await fetch('/api/parent/payments/initiate', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({fee_assignment_id: faId, amount: amt, payment_method: 'UPI_DEMO'})
+      });
+      const initData = await initRes.json();
+      if (!initRes.ok) { alert(initData.detail || 'Failed'); return; }
+      const out = document.getElementById('lite-out');
+      out.insertAdjacentHTML('afterbegin', `
+        <div class="box" id="lite-pay-box">
+          <b>SANDBOX UPI DEMO</b><br/>
+          Ref: <code>${esc(initData.payment_reference)}</code><br/>
+          Status: <b>${esc(initData.status)}</b> (Not marked paid until confirmed)<br/>
+          <a href="${esc(initData.upi_intent_url)}">Open UPI App Link</a>
+          <button class="btn-green" onclick="liteConfirm('${esc(initData.payment_reference)}')">Confirm Sandbox Payment Success</button>
+        </div>
+      `);
+    }
+
+    async function liteConfirm(ref) {
+      const res = await fetch('/api/parent/payments/confirm', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({payment_reference: ref, outcome: 'SUCCESS'})
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.detail || 'Error'); return; }
+      const rcpt = data.receipt.receipt_number;
+      document.getElementById('lite-pay-box').innerHTML = `
+        <b>Payment Confirmed!</b><br/>
+        Receipt: <b>${esc(rcpt)}</b><br/>
+        <a href="/api/receipts/${esc(rcpt)}/pdf" target="_blank">Download PDF Receipt</a>
+      `;
+    }
+  </script>
+</body>
+</html>
